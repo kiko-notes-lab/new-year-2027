@@ -2,215 +2,603 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-<title>星穹浮城 · 2027 自由漫步跨年</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover" />
+<meta name="format-detection" content="telephone=no" />
+<title>雪夜水乡 · 2027 跨年</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
-    width: 100%; height: 100%; overflow: hidden; background: #030714;
-    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
-    color: #eef6ff; user-select: none; -webkit-user-select: none; touch-action: none;
+    width: 100%; height: 100%; overflow: hidden; background: #050a14;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: #f4efe6; user-select: none; -webkit-user-select: none;
   }
-  canvas { position: fixed; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; }
+  #stage {
+    position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; display: block; cursor: crosshair;
+  }
+  /* 电影级克制排版祝福文字（位于正上方深蓝夜空留白处，不拦截点击） */
+  #blessing {
+    position: fixed; left: 50%; top: 10%; transform: translateX(-50%) translateY(12px);
+    z-index: 5; text-align: center; pointer-events: none; width: min(90vw, 560px);
+    opacity: 0; transition: opacity 1.8s ease, transform 1.8s ease;
+  }
+  #blessing.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #b-name {
+    font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+    font-size: clamp(19px, 3.8vw, 30px); font-weight: 500; letter-spacing: 6px;
+    color: rgba(246, 236, 214, 0.94);
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.78), 0 0 24px rgba(255, 206, 128, 0.35);
+  }
+  #b-year {
+    font-family: Georgia, "Times New Roman", "Songti SC", serif;
+    font-size: clamp(46px, 9.5vw, 84px); font-weight: 700; letter-spacing: 10px;
+    margin: 2px 0 4px;
+    background: linear-gradient(180deg, #fff9e6 0%, #f5d38c 52%, #d49445 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 20px rgba(255, 178, 72, 0.45));
+  }
+  #b-msg {
+    font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+    font-size: clamp(14px, 2.8vw, 20px); letter-spacing: 5px;
+    color: rgba(244, 228, 198, 0.90);
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+  }
 
-  /* Opening glass splash */
+  /* 优雅暗玻璃开屏卡片（解锁音频与进入） */
   #splash {
     position: fixed; inset: 0; z-index: 30;
-    display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(circle at 50% 45%, rgba(12, 24, 58, 0.52), rgba(2, 5, 16, 0.88));
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    transition: opacity .85s ease, visibility .85s;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    background: radial-gradient(circle at 50% 45%, rgba(10, 18, 34, 0.42), rgba(3, 6, 14, 0.82));
+    transition: opacity 0.9s ease, visibility 0.9s ease;
   }
   #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
-  .splash-card {
-    width: min(90vw, 420px); padding: 34px 30px 28px; border-radius: 24px; text-align: center;
-    background: linear-gradient(155deg, rgba(14, 26, 56, 0.82), rgba(5, 10, 26, 0.90));
-    border: 1px solid rgba(140, 220, 255, 0.30);
-    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  .card {
+    width: 100%; max-width: 376px; padding: 34px 26px 26px; border-radius: 20px; text-align: center;
+    background: rgba(10, 16, 28, 0.86);
+    border: 1px solid rgba(235, 196, 130, 0.30);
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.78);
   }
-  .badge {
+  .tag {
     display: inline-block; padding: 4px 14px; border-radius: 999px; margin-bottom: 14px;
-    font-family: Consolas, monospace; font-size: 12px; letter-spacing: 2px;
-    color: #93f0ff; background: rgba(70, 200, 255, 0.14); border: 1px solid rgba(130, 225, 255, 0.3);
+    font-size: 11.5px; letter-spacing: 2.5px; color: #f0cf95;
+    background: rgba(240, 195, 118, 0.12); border: 1px solid rgba(240, 195, 118, 0.32);
   }
-  .splash-card h1 {
-    font-size: 25px; font-weight: 600; letter-spacing: 2px; margin-bottom: 10px;
-    background: linear-gradient(90deg, #effbff, #8cf2ff, #ffd988);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
+  .card h1 {
+    font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+    font-size: 24px; font-weight: 600; letter-spacing: 3px; color: #fbf2df; margin-bottom: 10px;
   }
-  .splash-card p { font-size: 13.5px; line-height: 1.75; color: rgba(210, 230, 255, 0.82); margin-bottom: 22px; }
-  #btnEnter {
-    width: 100%; padding: 13px 22px; border: none; border-radius: 999px; cursor: pointer;
-    font-size: 15px; font-weight: 600; letter-spacing: 2px; color: #051120;
-    background: linear-gradient(115deg, #6eeeff 0%, #cef8ff 50%, #ffd882 100%);
-    box-shadow: 0 10px 34px rgba(110, 238, 255, 0.42);
-    transition: transform .2s ease, box-shadow .2s ease;
+  .card p { font-size: 13.5px; line-height: 1.8; color: rgba(230, 224, 212, 0.82); margin-bottom: 24px; }
+  #btnStart {
+    display: block; width: 100%; padding: 13px 20px; border: none; border-radius: 999px; cursor: pointer;
+    font-size: 15px; font-weight: 600; letter-spacing: 2.5px; color: #1b1106;
+    background: linear-gradient(120deg, #f8e2b2 0%, #eab968 55%, #d69342 100%);
+    box-shadow: 0 8px 28px rgba(232, 174, 86, 0.36);
   }
-  #btnEnter:hover { transform: translateY(-2px); box-shadow: 0 14px 40px rgba(110, 238, 255, 0.62); }
-  .splash-sub { margin-top: 12px; font-size: 11.5px; color: rgba(180, 212, 245, 0.65); }
-  .splash-btn-link {
-    margin-top: 10px; background: none; border: none; color: #8fe8ff;
-    font-size: 12.5px; cursor: pointer; text-decoration: underline;
+  #btnStart:active { transform: scale(0.97); }
+  .sub-note { margin-top: 12px; font-size: 11.5px; color: rgba(215, 210, 200, 0.62); }
+  .link-btn {
+    margin-top: 10px; background: none; border: none; color: #f0cf95;
+    font-size: 12.5px; text-decoration: underline; cursor: pointer; padding: 4px 8px;
   }
 
-  /* Top-left Zone Navigator & HUD */
-  #topbar {
-    position: fixed; top: 14px; left: 16px; right: 16px; z-index: 12;
-    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
-    pointer-events: none;
+  /* 极简底部浮窗控制栏 */
+  #hud {
+    position: fixed; left: 0; right: 0; bottom: 18px; z-index: 15;
+    display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 0 12px;
+    opacity: 0; pointer-events: none; transition: opacity 0.8s ease;
   }
-  .zone-nav {
-    display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto;
-    background: rgba(6, 14, 34, 0.62); padding: 6px; border-radius: 16px;
-    border: 1px solid rgba(135, 215, 255, 0.24); backdrop-filter: blur(8px);
-  }
-  .zone-btn {
-    padding: 6px 12px; border-radius: 11px; border: 1px solid transparent;
-    background: transparent; color: #d6ecff; font-size: 12px; cursor: pointer;
-    transition: all .2s;
-  }
-  .zone-btn:hover { background: rgba(110, 220, 255, 0.16); }
-  .zone-btn.active {
-    background: linear-gradient(120deg, rgba(95, 230, 255, 0.28), rgba(255, 210, 120, 0.24));
-    border-color: rgba(145, 235, 255, 0.55); color: #fff; font-weight: 600;
-  }
-  .hud-right { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; justify-content: flex-end; }
+  #hud.show { opacity: 1; pointer-events: auto; }
   .pill {
-    padding: 7px 13px; border-radius: 999px; font-size: 12px; cursor: pointer;
-    background: rgba(6, 14, 34, 0.68); color: #e2f2ff;
-    border: 1px solid rgba(135, 215, 255, 0.28); backdrop-filter: blur(8px);
-    transition: all .2s;
+    padding: 7px 14px; border-radius: 999px; font-size: 12px; letter-spacing: 0.5px;
+    color: #f4ead6; cursor: pointer;
+    background: rgba(10, 16, 28, 0.68); border: 1px solid rgba(235, 198, 136, 0.32);
   }
-  .pill:hover { background: rgba(20, 46, 92, 0.88); border-color: rgba(145, 238, 255, 0.68); }
-  .pill.gold {
-    background: linear-gradient(120deg, rgba(255, 198, 92, 0.26), rgba(255, 118, 168, 0.24));
-    border-color: rgba(255, 214, 130, 0.55); color: #fff4d6;
-  }
+  .pill:hover { background: rgba(24, 34, 54, 0.88); border-color: rgba(245, 210, 145, 0.65); }
 
-  /* Center-bottom zone banner & controls hint */
-  #zone-banner {
-    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 10;
-    text-align: center; pointer-events: none; transition: opacity .5s ease;
-  }
-  #zone-name {
-    font-size: 15px; font-weight: 600; letter-spacing: 2px; color: #fff4d4;
-    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9);
-  }
-  #controls-hint {
-    margin-top: 4px; font-size: 11.5px; color: rgba(205, 230, 255, 0.78);
-    background: rgba(4, 10, 24, 0.55); padding: 4px 14px; border-radius: 999px;
-    border: 1px solid rgba(130, 210, 255, 0.18); backdrop-filter: blur(6px);
-  }
-
-  /* Mobile Virtual Joystick */
-  #joy-wrap {
-    position: fixed; left: 22px; bottom: 26px; width: 108px; height: 108px; z-index: 14;
-    border-radius: 50%; background: rgba(12, 26, 56, 0.42);
-    border: 1.5px solid rgba(140, 225, 255, 0.36); backdrop-filter: blur(4px);
-    display: none; touch-action: none;
-  }
-  #joy-knob {
-    position: absolute; left: 50%; top: 50%; width: 44px; height: 44px;
-    margin: -22px 0 0 -22px; border-radius: 50%;
-    background: radial-gradient(circle, rgba(160, 242, 255, 0.9), rgba(85, 195, 255, 0.45));
-    box-shadow: 0 0 18px rgba(105, 232, 255, 0.6);
-  }
-  @media (pointer: coarse), (max-width: 820px) { #joy-wrap { display: block; } #controls-hint { display: none; } }
-
-  /* Customization Modal */
+  /* 定制与一键复制专属链接弹窗 */
   #modal {
     position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center;
-    background: rgba(2, 6, 18, 0.76); backdrop-filter: blur(6px);
+    padding: 18px; background: rgba(4, 8, 16, 0.80);
   }
   #modal.open { display: flex; }
   .modal-box {
-    width: min(90vw, 370px); padding: 24px 22px; border-radius: 18px;
-    background: rgba(10, 20, 44, 0.96); border: 1px solid rgba(140, 220, 255, 0.34);
+    width: 100%; max-width: 356px; padding: 24px 20px; border-radius: 18px;
+    background: #0d1524; border: 1px solid rgba(235, 198, 136, 0.35);
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
   }
-  .modal-box h2 { font-size: 16px; color: #9ceeff; margin-bottom: 14px; }
+  .modal-box h2 { font-size: 16px; color: #f5d89e; margin-bottom: 14px; font-weight: 600; }
   .field { margin-bottom: 12px; }
-  .field label { display: block; font-size: 12px; color: rgba(200, 226, 252, 0.82); margin-bottom: 5px; }
+  .field label { display: block; font-size: 12px; color: rgba(225, 218, 206, 0.82); margin-bottom: 5px; }
   .field input {
-    width: 100%; padding: 9px 11px; border-radius: 8px; font-size: 14px;
-    background: rgba(4, 10, 24, 0.94); color: #f4faff;
-    border: 1px solid rgba(130, 205, 255, 0.32); outline: none;
+    width: 100%; padding: 10px 12px; border-radius: 8px; font-size: 14px;
+    background: #060b16; color: #fbf6eb; border: 1px solid rgba(235, 198, 136, 0.30); outline: none;
   }
-  .field input:focus { border-color: #7eeeff; }
-  .modal-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
-  .modal-actions button { flex: 1; min-width: 96px; padding: 9px; border-radius: 8px; border: none; font-size: 13px; cursor: pointer; }
-  .btn-cancel { background: rgba(255,255,255,0.12); color: #dceeff; }
-  .btn-copy { background: rgba(110, 238, 255, 0.18); color: #9ceeff; border: 1px solid rgba(110,238,255,0.45) !important; }
-  .btn-apply { background: linear-gradient(120deg, #69e4ff, #ffe0a3); color: #051122; font-weight: 600; }
-  #copy-tip { margin-top: 10px; font-size: 12px; color: #7ef7c8; text-align: center; min-height: 16px; }
+  .m-acts { display: flex; gap: 8px; margin-top: 15px; flex-wrap: wrap; }
+  .m-acts button { flex: 1; min-width: 90px; padding: 10px 8px; border-radius: 8px; border: none; font-size: 13px; cursor: pointer; }
+  .b-cancel { background: rgba(255, 255, 255, 0.12); color: #e2dcd0; }
+  .b-copy { background: rgba(240, 196, 118, 0.18); color: #f7dba4; border: 1px solid rgba(240, 196, 118, 0.45); }
+  .b-ok { background: linear-gradient(120deg, #f8e2b2, #dfa350); color: #1b1106; font-weight: 700; }
+  #copy-tip { margin-top: 10px; font-size: 12px; color: #90f2c0; text-align: center; min-height: 16px; }
 </style>
-<script type="importmap">
-{
-  "imports": {
-    "three": "./vendor/three.module.min.js",
-    "three/addons/postprocessing/": "./vendor/",
-    "three/addons/shaders/": "./vendor/",
-    "three/addons/objects/": "./vendor/"
-  }
-}
-</script>
 </head>
 <body>
 
+<canvas id="stage"></canvas>
+
+<div id="blessing">
+  <div id="b-name">致 你的名字</div>
+  <div id="b-year">2027</div>
+  <div id="b-msg">明年也一起看吧</div>
+</div>
+
 <div id="splash">
-  <div class="splash-card">
-    <div class="badge">2027 · 3D 自由漫步跨年浮城</div>
-    <h1 id="splashTitle">星穹雪夜浮城 · 2027</h1>
-    <p id="splashSub">可自由行走探索的 3D 电影级雪夜世界：<br/>走过琉璃长桥、冰晶圣莲、星辉神鹿林与观星烟花台。</p>
-    <button type="button" id="btnEnter">步入星穹浮城 ✦</button>
-    <div class="splash-sub">WASD / 摇杆自由行走 · 拖拽环顾 · 空格/点击放烟花</div>
-    <div><button type="button" class="splash-btn-link" id="btnSplashCustom">✎ 定制朋友名字并生成专属链接</button></div>
+  <div class="card">
+    <div class="tag">2026.12.31 · 23:59</div>
+    <h1 id="splashTitle">雪夜水乡 · 2027</h1>
+    <p>听一场古镇雪夜的流水与漫天烟火，<br/>把新年的第一份温柔送给你。</p>
+    <button type="button" id="btnStart">开启 2027 跨年之夜 ✦</button>
+    <div class="sub-note">🎧 建议开启声音 · 轻点夜空可亲手放烟花</div>
+    <div><button type="button" class="link-btn" id="btnSplashCustom">✎ 定制朋友名字并复制专属链接</button></div>
   </div>
 </div>
 
-<div id="topbar">
-  <div class="zone-nav">
-    <button class="zone-btn active" data-zone="0">🏯 琉璃长桥</button>
-    <button class="zone-btn" data-zone="1">🪷 冰晶圣莲</button>
-    <button class="zone-btn" data-zone="2">🦌 神鹿祈愿林</button>
-    <button class="zone-btn" data-zone="3">🎆 观星烟花台</button>
-  </div>
-  <div class="hud-right">
-    <button class="pill gold" id="btnFirework">🎆 放礼花</button>
-    <button class="pill gold" id="btnLantern">🏮 放祈愿灯</button>
-    <button class="pill" id="btnAutoWalk">🚶 自动漫游</button>
-    <button class="pill" id="btnCustom">✎ 定制/分享</button>
-    <button class="pill" id="btnAudio">🔊 音乐</button>
-  </div>
+<div id="hud">
+  <button type="button" class="pill" id="btnFw">🎆 燃放礼花</button>
+  <button type="button" class="pill" id="btnLantern">🏮 放祈愿灯</button>
+  <button type="button" class="pill" id="btnCustom">✎ 改名字/发给朋友</button>
+  <button type="button" class="pill" id="btnSound">🔊 音乐开</button>
 </div>
-
-<div id="zone-banner">
-  <div id="zone-name">琉璃雪殿长桥</div>
-  <div id="controls-hint">WASD / 方向键自由行走 · 鼠标拖拽环顾四周 · 空格键燃放 3D 礼花 · E 键放飞孔明灯</div>
-</div>
-
-<div id="joy-wrap"><div id="joy-knob"></div></div>
 
 <div id="modal">
   <div class="modal-box">
-    <h2>定制专属 3D 星空祝福</h2>
-    <div class="field">
-      <label>夜空中璀璨浮现的名字</label>
-      <input id="inpName" type="text" maxlength="10" placeholder="你的名字" />
-    </div>
-    <div class="field">
-      <label>祝福寄语（同时写在放飞的孔明灯上）</label>
-      <input id="inpMsg" type="text" maxlength="16" placeholder="明年也一起看吧" />
-    </div>
-    <div class="modal-actions">
-      <button class="btn-cancel" id="btnCancel">取消</button>
-      <button class="btn-copy" id="btnCopyLink">📋 复制专属链接</button>
-      <button class="btn-apply" id="btnApply">立即生效</button>
+    <h2>定制专属跨年祝福链接</h2>
+    <div class="field"><label>朋友的名字</label><input id="inpName" type="text" maxlength="10" placeholder="你的名字" /></div>
+    <div class="field"><label>想对 TA 说的新年祝福</label><input id="inpMsg" type="text" maxlength="16" placeholder="明年也一起看吧" /></div>
+    <div class="m-acts">
+      <button type="button" class="b-cancel" id="btnCancel">取消</button>
+      <button type="button" class="b-copy" id="btnCopy">📋 复制链接</button>
+      <button type="button" class="b-ok" id="btnApply">保存生效</button>
     </div>
     <div id="copy-tip"></div>
   </div>
 </div>
 
-<script type="module" src="./js/main.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  function getParam(key) {
+    var src = (window.location.search || "") + "&" + (window.location.hash || "").replace(/^#/, "");
+    var m = src.match(new RegExp("[?&]" + key + "=([^&]+)"));
+    if (!m) return "";
+    try { return decodeURIComponent(m[1].replace(/\+/g, " ")); } catch (e) { return m[1]; }
+  }
+  var cfg = {
+    name: getParam("name") || "你的名字",
+    msg: getParam("msg") || "明年也一起看吧",
+    demo: getParam("demo") === "1"
+  };
+
+  var elName = document.getElementById("b-name");
+  var elMsg = document.getElementById("b-msg");
+  var elSplashTitle = document.getElementById("splashTitle");
+  function syncTexts() {
+    elName.textContent = cfg.name === "你的名字" ? "致 你的名字" : ("致 " + cfg.name);
+    elMsg.textContent = cfg.msg;
+    if (cfg.name && cfg.name !== "你的名字") {
+      document.title = "送给 " + cfg.name + " 的雪夜跨年 · 2027";
+      elSplashTitle.textContent = "致 " + cfg.name + " · 2027";
+    } else {
+      document.title = "雪夜水乡 · 2027 跨年";
+      elSplashTitle.textContent = "雪夜水乡 · 2027";
+    }
+  }
+  syncTexts();
+
+  // === 真实管弦配乐 + 真实烟花音效（本地相对路径，零外部 CDN，微信容错） ===
+  var audioCtx = null, masterGain = null, soundOn = true, audioInit = false;
+  var sfxBufs = {}, bgmNode = null, bgmIdx = 0;
+
+  function loadAudioBuf(key, url) {
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", url, true);
+      xhr.responseType = "arraybuffer";
+      xhr.onload = function () {
+        if (xhr.status >= 200 && xhr.status < 300 && audioCtx) {
+          audioCtx.decodeAudioData(xhr.response, function (buf) {
+            sfxBufs[key] = buf;
+            if (key === "bgm1" && soundOn && !bgmNode) playNextBGM();
+          }, function () {});
+        }
+      };
+      xhr.send();
+    } catch (e) {}
+  }
+
+  function initAudioOnGesture() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) {
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.85;
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === "suspended" && audioCtx.resume) audioCtx.resume();
+      if (!audioInit) {
+        audioInit = true;
+        loadAudioBuf("bgm1", "./audio/bgm_p1.mp3");
+        loadAudioBuf("bgm2", "./audio/bgm_p2.mp3");
+        loadAudioBuf("boom", "./audio/fw_boom.mp3");
+        loadAudioBuf("bursts", "./audio/fw_bursts.mp3");
+        loadAudioBuf("whistle", "./audio/fw_whistle.mp3");
+      } else if (soundOn && !bgmNode) {
+        playNextBGM();
+      }
+    } catch (e) {}
+  }
+
+  function playNextBGM() {
+    if (!soundOn || !audioCtx) return;
+    var key = (bgmIdx % 2 === 0) ? "bgm1" : "bgm2";
+    bgmIdx++;
+    var buf = sfxBufs[key] || sfxBufs.bgm1 || sfxBufs.bgm2;
+    if (!buf) return;
+    try {
+      var src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      var g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.01, audioCtx.currentTime);
+      g.gain.linearRampToValueAtTime(0.55, audioCtx.currentTime + 1.4);
+      src.connect(g); g.connect(masterGain);
+      src.onended = function () { if (bgmNode === src) { bgmNode = null; playNextBGM(); } };
+      src.start(0);
+      bgmNode = src;
+    } catch (e) {}
+  }
+
+  function playSfx(key, vol) {
+    if (!soundOn || !audioCtx || !sfxBufs[key]) return;
+    try {
+      var src = audioCtx.createBufferSource();
+      src.buffer = sfxBufs[key];
+      src.playbackRate.value = 0.92 + Math.random() * 0.16;
+      var g = audioCtx.createGain();
+      g.gain.value = vol || 0.45;
+      src.connect(g); g.connect(masterGain);
+      src.start(0);
+    } catch (e) {}
+  }
+
+  // === Canvas 2D 电影级实景 + 流动活水 + 长曝光摄影烟花 + 飘雪 ===
+  var canvas = document.getElementById("stage");
+  var ctx = canvas.getContext("2d");
+  var W = 0, H = 0, DPR = 1;
+  var bgImg = new Image();
+  var bgReady = false;
+  bgImg.onload = function () { bgReady = true; };
+  bgImg.src = "./bg.jpg";
+
+  var offCanvas = document.createElement("canvas");
+  var offCtx = offCanvas.getContext("2d");
+  var drawRect = { x: 0, y: 0, w: 0, h: 0, waterY: 0 };
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth || document.documentElement.clientWidth || 375;
+    H = window.innerHeight || document.documentElement.clientHeight || 667;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    offCanvas.width = W;
+    offCanvas.height = H;
+    updateCoverRect();
+  }
+
+  function updateCoverRect() {
+    var imgAsp = 16 / 9;
+    var winAsp = W / H;
+    var rw, rh, rx, ry;
+    if (winAsp > imgAsp) {
+      rw = W * 1.03; rh = rw / imgAsp;
+    } else {
+      rh = H * 1.03; rw = rh * imgAsp;
+    }
+    rx = (W - rw) * 0.5;
+    ry = (H - rh) * 0.5;
+    drawRect.x = rx; drawRect.y = ry; drawRect.w = rw; drawRect.h = rh;
+    drawRect.waterY = Math.floor(ry + rh * 0.645);
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  // 克制高级的电影烟花色板（香槟金、琥珀橙、绯红樱、柔和星月白）
+  var PALETTES = [
+    ["#ffdfa0", "#e89238"],
+    ["#ffd28c", "#ff7452"],
+    ["#ffc6d8", "#f0a060"],
+    ["#d8f0ff", "#98c8ff"],
+    ["#ffe9b8", "#f5b856"]
+  ];
+  var rockets = [], sparks = [], flashes = [], snows = [], lanterns = [];
+
+  for (var s = 0; s < 58; s++) {
+    snows.push({
+      x: Math.random() * W, y: Math.random() * H,
+      r: 0.7 + Math.random() * 1.7,
+      vy: 0.35 + Math.random() * 0.7,
+      vx: (Math.random() - 0.5) * 0.35,
+      ph: Math.random() * 6.28
+    });
+  }
+
+  function spawnLantern(x, y) {
+    if (lanterns.length > 16) lanterns.shift();
+    lanterns.push({
+      x: x !== undefined ? x : (0.28 + Math.random() * 0.44) * W,
+      y: y !== undefined ? y : drawRect.waterY - 18,
+      vy: 0.28 + Math.random() * 0.28,
+      ph: Math.random() * 6.28,
+      sc: 0.65 + Math.random() * 0.45
+    });
+  }
+
+  function explodeFirework(x, y, pal, withSfx) {
+    var count = W < 640 ? 48 : 74;
+    if (sparks.length > 420) sparks.splice(0, count);
+    var isWillow = Math.random() < 0.52;
+    for (var i = 0; i < count; i++) {
+      var a = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.16;
+      var spd = (isWillow ? 1.4 : 1.9) + Math.random() * (isWillow ? 3.0 : 3.6);
+      sparks.push({
+        x: x, y: y, px: x, py: y, ppx: x, ppy: y,
+        vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 0.35,
+        grav: isWillow ? 0.052 : 0.036,
+        drag: isWillow ? 0.978 : 0.968,
+        life: 1.0, decay: (isWillow ? 0.010 : 0.014) + Math.random() * 0.008,
+        col: i % 3 === 0 ? pal[1] : pal[0],
+        w: 1.1 + Math.random() * 1.1
+      });
+    }
+    flashes.push({ x: x, y: y, col: pal[0], life: 1.0, rad: Math.min(W, H) * 0.32 });
+    if (withSfx) playSfx(Math.random() < 0.45 ? "bursts" : "boom", 0.46);
+  }
+
+  function launchRocket(tx, ty, withSfx) {
+    var x = tx !== undefined ? tx : (0.28 + Math.random() * 0.52) * W;
+    var y = ty !== undefined ? ty : (0.10 + Math.random() * 0.24) * H;
+    var pal = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+    rockets.push({
+      x: x + (Math.random() - 0.5) * 24, y: drawRect.waterY - 6,
+      tx: x, ty: y, pal: pal, withSfx: withSfx, prog: 0
+    });
+    if (withSfx && Math.random() < 0.45) playSfx("whistle", 0.20);
+  }
+
+  var started = cfg.demo, tSec = 0, nextFw = 0.6;
+  var bgDrawnOnce = false;
+
+  function drawLivingBackground(t) {
+    if (!bgReady) {
+      ctx.fillStyle = "#060c18"; ctx.fillRect(0, 0, W, H);
+      return;
+    }
+    // 将底图绘制到离屏缓冲一次（窗口变化时重绘）
+    if (!bgDrawnOnce || offCanvas.width !== W || offCanvas.height !== H) {
+      offCanvas.width = W; offCanvas.height = H;
+      offCtx.drawImage(bgImg, drawRect.x, drawRect.y, drawRect.w, drawRect.h);
+      bgDrawnOnce = true;
+    }
+    // 1) 上半部雪夜古镇与深空
+    var wy = Math.max(0, Math.min(H, drawRect.waterY));
+    ctx.drawImage(offCanvas, 0, 0, W, wy, 0, 0, W, wy);
+
+    // 2) 下半部真实流动河水：多频水平流波切片折射，让碎金灯影真正流动起来！
+    var bandH = 3;
+    for (var y = wy; y < H; y += bandH) {
+      var depth = (y - wy) / Math.max(1, H - wy);
+      var amp = (1.2 + depth * 4.2);
+      var shift = Math.sin(y * 0.11 - t * 2.4) * amp
+                + Math.cos(y * 0.045 + t * 1.5) * (amp * 0.55);
+      var hSlice = Math.min(bandH, H - y);
+      ctx.drawImage(offCanvas, 0, y, W, hSlice, shift, y, W, hSlice);
+    }
+
+    // 3) 河面柔和流动薄雾微息
+    var mistA = 0.06 + 0.03 * Math.sin(t * 0.7);
+    var mg = ctx.createLinearGradient(0, wy - 18, 0, wy + 52);
+    mg.addColorStop(0, "rgba(180, 205, 235, 0)");
+    mg.addColorStop(0.5, "rgba(185, 210, 238, " + mistA.toFixed(3) + ")");
+    mg.addColorStop(1, "rgba(180, 205, 235, 0)");
+    ctx.fillStyle = mg;
+    ctx.fillRect(0, wy - 18, W, 70);
+  }
+
+  function tick() {
+    requestAnimationFrame(tick);
+    tSec += 0.016;
+    drawLivingBackground(tSec);
+
+    // 爆炸瞬间照亮夜空与水面泛光
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (var f = flashes.length - 1; f >= 0; f--) {
+      var fl = flashes[f];
+      fl.life -= 0.035;
+      if (fl.life <= 0) { flashes.splice(f, 1); continue; }
+      var g = ctx.createRadialGradient(fl.x, fl.y, 4, fl.x, fl.y, fl.rad);
+      g.addColorStop(0, "rgba(255, 224, 165, " + (fl.life * 0.24).toFixed(3) + ")");
+      g.addColorStop(1, "rgba(255, 200, 120, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(fl.x, fl.y, fl.rad, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 升空火箭
+    for (var r = rockets.length - 1; r >= 0; r--) {
+      var rk = rockets[r];
+      rk.prog += 0.026;
+      var ease = 1 - Math.pow(1 - Math.min(1, rk.prog), 2.2);
+      var cx = rk.x + (rk.tx - rk.x) * ease;
+      var cy = rk.y + (rk.ty - rk.y) * ease;
+      ctx.strokeStyle = "rgba(255, 225, 165, 0.72)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + 16); ctx.stroke();
+      if (rk.prog >= 1) {
+        explodeFirework(rk.tx, rk.ty, rk.pal, rk.withSfx);
+        rockets.splice(r, 1);
+      }
+    }
+
+    // 长曝光拉丝烟花光轨 + 流动河面倒影
+    if (started) {
+      nextFw -= 0.016;
+      if (nextFw <= 0) {
+        nextFw = 1.35 + Math.random() * 1.4;
+        launchRocket(undefined, undefined, !cfg.demo);
+      }
+    }
+    var wy = drawRect.waterY;
+    ctx.lineCap = "round";
+    for (var k = sparks.length - 1; k >= 0; k--) {
+      var sp = sparks[k];
+      sp.ppx = sp.px; sp.ppy = sp.py; sp.px = sp.x; sp.py = sp.y;
+      sp.vx *= sp.drag; sp.vy = sp.vy * sp.drag + sp.grav;
+      sp.x += sp.vx; sp.y += sp.vy;
+      sp.life -= sp.decay;
+      if (sp.life <= 0) { sparks.splice(k, 1); continue; }
+
+      var strobe = sp.life < 0.35 ? (0.5 + 0.5 * Math.sin(tSec * 38 + k)) : 1.0;
+      ctx.globalAlpha = sp.life * strobe * 0.92;
+      ctx.strokeStyle = sp.col;
+      ctx.lineWidth = sp.w * (0.5 + sp.life * 0.6);
+      ctx.beginPath();
+      ctx.moveTo(sp.ppx, sp.ppy);
+      ctx.lineTo(sp.x, sp.y);
+      ctx.stroke();
+
+      // 头部炽白核心
+      ctx.fillStyle = "#fffaf0";
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.w * 0.55, 0, Math.PI * 2); ctx.fill();
+
+      // 流动河面倒影（柔和波浪偏移）
+      if (sp.y < wy) {
+        var ry = wy + (wy - sp.y) * 0.48;
+        if (ry < H) {
+          var rx = sp.x + Math.sin(ry * 0.14 - tSec * 2.8) * 5.0;
+          ctx.globalAlpha = sp.life * strobe * 0.22;
+          ctx.fillStyle = sp.col;
+          ctx.fillRect(rx - 2, ry, 4.5, 1.8);
+        }
+      }
+    }
+    ctx.restore();
+
+    // 缓缓升空的暖金孔明灯
+    for (var j = lanterns.length - 1; j >= 0; j--) {
+      var lt = lanterns[j];
+      lt.y -= lt.vy; lt.x += Math.sin(tSec * 0.9 + lt.ph) * 0.22;
+      if (lt.y < -20) { lanterns.splice(j, 1); continue; }
+      ctx.fillStyle = "rgba(255, 178, 72, 0.88)";
+      ctx.beginPath(); ctx.ellipse(lt.x, lt.y, 4.2 * lt.sc, 6.0 * lt.sc, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255, 245, 205, 0.95)";
+      ctx.beginPath(); ctx.arc(lt.x, lt.y + 2.2 * lt.sc, 1.8 * lt.sc, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 轻盈前景飘雪
+    ctx.fillStyle = "rgba(242, 248, 255, 0.62)";
+    for (var m = 0; m < snows.length; m++) {
+      var sn = snows[m];
+      sn.y += sn.vy; sn.x += sn.vx + Math.sin(tSec * 0.7 + sn.ph) * 0.32;
+      if (sn.y > H) { sn.y = -4; sn.x = Math.random() * W; }
+      ctx.beginPath(); ctx.arc(sn.x, sn.y, sn.r, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // === 交互与微信友好事件绑定 ===
+  var splash = document.getElementById("splash");
+  var blessing = document.getElementById("blessing");
+  var hud = document.getElementById("hud");
+  var modal = document.getElementById("modal");
+  var inpName = document.getElementById("inpName");
+  var inpMsg = document.getElementById("inpMsg");
+  var copyTip = document.getElementById("copy-tip");
+
+  if (cfg.demo) {
+    splash.className = "hide";
+    blessing.className = "show";
+    hud.className = "show";
+    explodeFirework(W * 0.35, H * 0.22, PALETTES[0], false);
+    explodeFirework(W * 0.66, H * 0.18, PALETTES[2], false);
+  }
+
+  document.getElementById("btnStart").addEventListener("click", function () {
+    started = true;
+    splash.className = "hide";
+    blessing.className = "show";
+    hud.className = "show";
+    initAudioOnGesture();
+    launchRocket(W * 0.42, H * 0.18, true);
+    setTimeout(function () { launchRocket(W * 0.68, H * 0.16, true); }, 520);
+  });
+
+  canvas.addEventListener("click", function (e) {
+    if (!started) return;
+    launchRocket(e.clientX, Math.min(e.clientY, drawRect.waterY - 50), true);
+  });
+
+  document.getElementById("btnFw").addEventListener("click", function () {
+    launchRocket(undefined, undefined, true);
+  });
+  document.getElementById("btnLantern").addEventListener("click", function () {
+    spawnLantern();
+  });
+  document.getElementById("btnSound").addEventListener("click", function () {
+    soundOn = !soundOn;
+    this.textContent = soundOn ? "🔊 音乐开" : "🔇 已静音";
+    if (!soundOn && bgmNode) { try { bgmNode.stop(); } catch (e) {} bgmNode = null; }
+    if (soundOn) initAudioOnGesture();
+  });
+
+  function openModal() {
+    inpName.value = cfg.name; inpMsg.value = cfg.msg; copyTip.textContent = "";
+    modal.className = "open";
+  }
+  document.getElementById("btnCustom").addEventListener("click", openModal);
+  document.getElementById("btnSplashCustom").addEventListener("click", openModal);
+  document.getElementById("btnCancel").addEventListener("click", function () { modal.className = ""; });
+
+  document.getElementById("btnCopy").addEventListener("click", function () {
+    var nm = (inpName.value || "").replace(/^\s+|\s+$/g, "") || "你的名字";
+    var ms = (inpMsg.value || "").replace(/^\s+|\s+$/g, "") || "明年也一起看吧";
+    var base = window.location.href.split(/[?#]/)[0];
+    var url = base + "?name=" + encodeURIComponent(nm) + "&msg=" + encodeURIComponent(ms);
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = url; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      copyTip.textContent = ok ? "✓ 已复制专属链接，直接发给微信朋友即可！" : ("请复制：" + url);
+    } catch (e) {
+      copyTip.textContent = "请手动复制：" + url;
+    }
+  });
+
+  document.getElementById("btnApply").addEventListener("click", function () {
+    cfg.name = (inpName.value || "").replace(/^\s+|\s+$/g, "") || "你的名字";
+    cfg.msg = (inpMsg.value || "").replace(/^\s+|\s+$/g, "") || "明年也一起看吧";
+    syncTexts();
+    try {
+      if (window.history && window.history.replaceState && window.location.protocol.indexOf("http") === 0) {
+        window.history.replaceState(null, "", "?name=" + encodeURIComponent(cfg.name) + "&msg=" + encodeURIComponent(cfg.msg));
+      }
+    } catch (e) {}
+    modal.className = "";
+  });
+
+  tick();
+})();
+</script>
 </body>
 </html>
